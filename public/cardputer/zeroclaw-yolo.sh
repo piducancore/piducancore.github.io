@@ -99,9 +99,19 @@ try:
     for section, fields in changes.items():
         current = saved
         for part in section.split('.'):
-            current = current[part]
+            current = current.get(part, {})
         for key, value in fields.items():
-            if current.get(key) != value:
+            actual = current.get(key)
+            if key not in current:
+                # ZeroClaw omits defaults from TOML; query its resolved value.
+                envelope = json.loads(run(cli+['config','get',f'{section}.{key}','--json']).stdout)
+                actual = envelope['value']
+                if isinstance(actual, str):
+                    try:
+                        actual = json.loads(actual)
+                    except json.JSONDecodeError:
+                        pass
+            if actual != value:
                 raise RuntimeError(f'Read-back mismatch for {section}.{key}')
     if active:
         run(['systemctl','--user','start','zeroclaw.service'])

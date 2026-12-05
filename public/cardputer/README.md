@@ -59,4 +59,4 @@ bash zeroclaw-yolo.sh --config-dir ~/.zeroclaw --dry-run
 
 ## Verification
 
-The installer has automated tests for piped execution, assigned-profile selection, backup permissions, provider preservation, repeat runs, dry runs, version/zero-limit refusal and restoration after a failed patch. These tests use a fake ZeroClaw CLI. They do not replace testing against your device; use `--dry-run` to inspect the selected profiles first.
+The installer has automated tests for piped execution, assigned-profile selection, backup permissions, provider preservation, repeat runs, dry runs, omitted-default resolution, version/zero-limit refusal and restoration after a failed patch. Automated tests use a fake ZeroClaw CLI. The full apply path was also run twice against a temporary private copy of the configuration on a Cardputer Zero using the real 0.8.2 binary: both runs passed, provider settings were preserved, and the live configuration and service were untouched. Use `--dry-run` to inspect your selected profiles first.

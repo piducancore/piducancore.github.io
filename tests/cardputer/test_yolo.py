@@ -28,6 +28,8 @@ MOCK = '''#!/usr/bin/env python3
 import sys,os,json,pathlib,tomllib
 if '--version' in sys.argv:
  print('zeroclaw '+os.environ.get('MOCK_VERSION','0.8.2'));sys.exit()
+if 'get' in sys.argv:
+ print(json.dumps({'value':'true'}));sys.exit()
 p=pathlib.Path(sys.argv[sys.argv.index('--config-dir')+1])/'config.toml'
 if os.environ.get('MOCK_FAIL'):
  p.write_text('broken = true');sys.exit(1)
@@ -36,6 +38,8 @@ for op in json.loads(pathlib.Path(sys.argv[-1]).read_text()):
  parts=op['path'].split('.');target=d
  for part in parts[:-1]:target=target.setdefault(part,{})
  target[parts[-1]]=op['value']
+if os.environ.get('OMIT_DEFAULTS'):
+ d.pop('web_search',None);d.pop('web_fetch',None)
 lines=[]
 def write(table,path=''):
  if path:lines.append('['+path+']')
@@ -70,6 +74,9 @@ class InstallerTests(unittest.TestCase):
   self.assertEqual(backups[0].read_text(),FIXTURE)
   self.assertEqual(backups[0].stat().st_mode & 0o777,0o600)
   again=self.call();self.assertEqual(again.returncode,0,again.stderr)
+ def test_omitted_defaults_resolve_via_cli(self):
+  self.env['OMIT_DEFAULTS']='1';r=self.call()
+  self.assertEqual(r.returncode,0,r.stderr)
  def test_dry_run_no_mutation(self):
   r=self.call('--dry-run');self.assertEqual(r.returncode,0,r.stderr)
   self.assertEqual(self.config.read_text(),FIXTURE);self.assertEqual(list(self.root.glob('yolo-*')),[])
