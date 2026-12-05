@@ -178,7 +178,7 @@ p{max-width:70ch}
 .post-row h2 a:hover{text-decoration:underline}
 .post-row p{margin-top:16px;color:var(--muted);max-width:62ch}
 .post-row .text-link{margin-top:12px;font-size:15px}
-.latest-post{padding-bottom:var(--section-space)}
+.latest-post{padding-top:var(--section-space)}
 .article{padding-block:24px 80px}
 .article-header{max-width:960px;margin:0 auto 48px}
 .article-header h1{font-size:clamp(30px,4vw,50px);line-height:1.2;margin-block:24px;max-width:24ch;text-wrap:pretty;overflow-wrap:anywhere}
@@ -209,7 +209,7 @@ p{max-width:70ch}
 :is(summary,.table-scroll):focus-visible{outline:3px solid var(--accent);outline-offset:5px}
 @media(min-width:1001px){.header nav{gap:20px}}
 @media(max-width:1000px){.article-layout{grid-template-columns:minmax(0,70ch);gap:32px}.article-contents{grid-column:1;grid-row:1;position:static}.prose{grid-row:2}.article-header{max-width:70ch}.header{flex-wrap:wrap}.header nav{flex-wrap:wrap}}
-@media(max-width:760px){.about-inner{padding-block:44px}.blog-index{padding-block:32px 64px}.blog-intro{margin-top:12px}.blog-heading{margin-bottom:32px}.post-row{grid-template-columns:1fr;gap:12px;padding-block:24px}.article{padding-top:16px}.article-header{margin-bottom:32px}.article-header h1{margin-block:20px}.prose{font-size:17px;line-height:1.7}.prose h2{font-size:24px;margin-top:40px}.prose pre{padding:16px}.article-layout{gap:24px}}
+@media(max-width:760px){.about-inner{padding-block:44px}.latest-post{padding-top:var(--section-space)}.blog-index{padding-block:32px 64px}.blog-intro{margin-top:12px}.blog-heading{margin-bottom:32px}.post-row{grid-template-columns:1fr;gap:12px;padding-block:24px}.article{padding-top:16px}.article-header{margin-bottom:32px}.article-header h1{margin-block:20px}.prose{font-size:17px;line-height:1.7}.prose h2{font-size:24px;margin-top:40px}.prose pre{padding:16px}.article-layout{gap:24px}}
 
 /* Shiki emits both palettes at build time; the site's existing theme selects one. */
 .prose .shiki,.prose .shiki span{color:var(--shiki-light);font-style:var(--shiki-light-font-style);font-weight:var(--shiki-light-font-weight);text-decoration:var(--shiki-light-text-decoration)}
