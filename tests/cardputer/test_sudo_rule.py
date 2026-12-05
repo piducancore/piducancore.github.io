@@ -1,0 +1,53 @@
+"""Test the root helper in a temporary directory without granting privileges."""
+import ast
+import pathlib
+import subprocess
+import tempfile
+import types
+import unittest
+from unittest.mock import patch
+
+SCRIPT=pathlib.Path(__file__).resolve().parents[2]/'public/cardputer/zeroclaw-yolo.sh'
+source=SCRIPT.read_text().split("<<'PY'\n",1)[1].rsplit('\nPY',1)[0]
+module=ast.parse(source)
+helper=next(ast.literal_eval(n.value) for n in module.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='SUDO_HELPER' for t in n.targets))
+ns={'__name__':'test_helper'}
+exec(helper,ns)
+
+class SudoRuleTests(unittest.TestCase):
+ def setUp(self):
+  self.temp=tempfile.TemporaryDirectory();self.root=pathlib.Path(self.temp.name)
+  self.target=self.root/'zz-zeroclaw-yolo-testuser'
+  self.chown=patch.object(ns['os'],'chown').start()
+  self.user=patch.object(ns['pwd'],'getpwnam',return_value=types.SimpleNamespace(pw_uid=1000)).start()
+  self.run=patch.object(ns['subprocess'],'run',return_value=types.SimpleNamespace(stdout='0\n')).start()
+ def tearDown(self):patch.stopall();self.temp.cleanup()
+ def test_install_validates_and_checks_real_access(self):
+  ns['install_rule']('testuser',self.root)
+  self.assertIn('testuser ALL=(ALL:ALL) NOPASSWD: ALL',self.target.read_text())
+  self.assertEqual(self.target.stat().st_mode&0o777,0o440)
+  commands=[c.args[0] for c in self.run.call_args_list]
+  self.assertEqual(commands[0],['/usr/sbin/visudo','-c'])
+  self.assertEqual(commands[1][:2],['/usr/sbin/visudo','-cf'])
+  self.assertEqual(commands[-1],['/usr/sbin/runuser','-u','testuser','--','/usr/bin/sudo','-k','-n','/usr/bin/id','-u'])
+ def test_failed_verification_removes_rule(self):
+  self.run.side_effect=[types.SimpleNamespace(stdout=''),types.SimpleNamespace(stdout=''),types.SimpleNamespace(stdout=''),subprocess.CalledProcessError(1,'sudo')]
+  with self.assertRaises(subprocess.CalledProcessError):ns['install_rule']('testuser',self.root)
+  self.assertFalse(self.target.exists());self.assertEqual(list(self.root.iterdir()),[])
+ def test_failed_syntax_never_installs(self):
+  self.run.side_effect=[types.SimpleNamespace(stdout=''),subprocess.CalledProcessError(1,'visudo')]
+  with self.assertRaises(subprocess.CalledProcessError):ns['install_rule']('testuser',self.root)
+  self.assertEqual(list(self.root.iterdir()),[])
+ def test_existing_different_rule_preserved(self):
+  self.target.write_text('existing rule')
+  with self.assertRaises(RuntimeError):ns['install_rule']('testuser',self.root)
+  self.assertEqual(self.target.read_text(),'existing rule')
+ def test_username_injection_rejected(self):
+  with self.assertRaises(RuntimeError):ns['install_rule']('bad\nALL',self.root)
+  self.run.assert_not_called()
+ def test_symlink_refused(self):
+  other=self.root/'other';other.write_text('keep');self.target.symlink_to(other)
+  with self.assertRaises(RuntimeError):ns['install_rule']('testuser',self.root)
+  self.assertEqual(other.read_text(),'keep')
+
+if __name__=='__main__':unittest.main()

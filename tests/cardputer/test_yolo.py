@@ -77,6 +77,11 @@ class InstallerTests(unittest.TestCase):
  def test_omitted_defaults_resolve_via_cli(self):
   self.env['OMIT_DEFAULTS']='1';r=self.call()
   self.assertEqual(r.returncode,0,r.stderr)
+ def test_sudo_dry_run_no_privilege_calls(self):
+  r=self.call('--with-sudo','--dry-run');self.assertEqual(r.returncode,0,r.stderr)
+  self.assertIn('ALL processes',r.stdout)
+  self.assertEqual(self.config.read_text(),FIXTURE)
+  self.assertEqual(list(self.root.glob('yolo-*')),[])
  def test_dry_run_no_mutation(self):
   r=self.call('--dry-run');self.assertEqual(r.returncode,0,r.stderr)
   self.assertEqual(self.config.read_text(),FIXTURE);self.assertEqual(list(self.root.glob('yolo-*')),[])

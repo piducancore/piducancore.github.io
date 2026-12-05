@@ -32,7 +32,7 @@ The script resolves the `zclaw` agent's assigned risk and runtime profiles (fall
 - Agentic execution enabled; **100 tool iterations per response** and **4,294,967,295 actions per hour**.
 - Web search and web fetch enabled, preserving the chosen search provider, API keys and domain rules. Tool availability still depends on the installed build and any channel-specific restrictions.
 
-Provider/model settings, credentials, gateway binding, other runtime budgets, root privileges, boot configuration and APPLaunch are not changed. It does **not** install ZeroClaw or its dashboard. Complete initial setup first. Browsing failures such as HTTP 403 are not fixed by these permissions.
+Provider/model settings, credentials, gateway binding, other runtime budgets, boot configuration and APPLaunch are not changed. Root privileges are unchanged unless you explicitly select `--with-sudo`. It does **not** install ZeroClaw or its dashboard. Complete initial setup first. Browsing failures such as HTTP 403 are not fixed by these permissions.
 
 ## Backup, validation and rollback
 
@@ -60,3 +60,23 @@ bash zeroclaw-yolo.sh --config-dir ~/.zeroclaw --dry-run
 ## Verification
 
 The installer has automated tests for piped execution, assigned-profile selection, backup permissions, provider preservation, repeat runs, dry runs, omitted-default resolution, version/zero-limit refusal and restoration after a failed patch. Automated tests use a fake ZeroClaw CLI. The full apply path was also run twice against a temporary private copy of the configuration on a Cardputer Zero using the real 0.8.2 binary: both runs passed, provider settings were preserved, and the live configuration and service were untouched. Use `--dry-run` to inspect your selected profiles first.
+
+## Optional: configure the whole device with passwordless sudo
+
+```sh
+curl -fsSL https://piducan.dev/cardputer/zeroclaw-yolo.sh | bash -s -- --with-sudo
+```
+
+Run as your normal user, without prefixing the pipeline with sudo. Use the device terminal or an interactive SSH session (`ssh -t USER@DEVICE_IP`). You must already be allowed to use sudo. It requests your password once through `/dev/tty` unless sudo already has a valid authentication ticket; the installer never reads or stores the password.
+
+This grants **every process running as your Linux user**, including ZeroClaw, passwordless root access for all commands. Gateway authentication is preserved. Tell ZeroClaw to use `sudo -n` for system changes.
+
+The option installs `/etc/sudoers.d/zz-zeroclaw-yolo-USERNAME` as root with mode `0440`. It validates syntax before installation, checks the complete sudoers configuration afterward, and verifies noninteractive root access with the selected user's identity and no cached authentication ticket. A failed validation removes a newly installed rule. An existing different rule or symlink is refused rather than overwritten.
+
+The success message prints the exact revocation command:
+
+```sh
+sudo rm -- /etc/sudoers.d/zz-zeroclaw-yolo-USERNAME
+```
+
+Replace `USERNAME` with your Linux username. Restoring the ZeroClaw config backup alone does not remove this separate sudoers rule. The original command without `--with-sudo` never changes sudo permissions.
