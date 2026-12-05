@@ -74,6 +74,36 @@ class InstallerTests(unittest.TestCase):
   self.assertEqual(backups[0].read_text(),FIXTURE)
   self.assertEqual(backups[0].stat().st_mode & 0o777,0o600)
   again=self.call();self.assertEqual(again.returncode,0,again.stderr)
+ def test_notes_preserved_and_managed_section_not_duplicated(self):
+  notes=self.root/'agents/zclaw/workspace/TOOLS.md';notes.parent.mkdir(parents=True)
+  original='# My notes\nKeep this custom device configuration.\n'
+  notes.write_text(original)
+  for _ in range(2):
+   r=self.call();self.assertEqual(r.returncode,0,r.stderr)
+  content=notes.read_text()
+  self.assertEqual(content.count('<!-- piducan-cardputer-context:start -->'),1)
+  self.assertTrue(content.endswith(original))
+  self.assertIn('sudo -n',content)
+  self.assertIn('/usr/share/APPLaunch/applications/',content)
+  self.assertTrue(any(p.read_text()==original for p in self.root.glob('yolo-*/TOOLS.md')))
+ def test_notes_rollback_on_service_failure(self):
+  notes=self.root/'agents/zclaw/workspace/TOOLS.md';notes.parent.mkdir(parents=True)
+  notes.write_text('original notes')
+  self.mock_service();self.env['FAIL_START']='1'
+  r=self.call(restart=True);self.assertNotEqual(r.returncode,0)
+  self.assertEqual(notes.read_text(),'original notes')
+ def test_malformed_notes_abort_before_config_change(self):
+  notes=self.root/'agents/zclaw/workspace/TOOLS.md';notes.parent.mkdir(parents=True)
+  notes.write_text('<!-- piducan-cardputer-context:start -->')
+  r=self.call();self.assertNotEqual(r.returncode,0)
+  self.assertEqual(self.config.read_text(),FIXTURE)
+  self.assertEqual(list(self.root.glob('yolo-*')),[])
+ def test_custom_workspace_gets_notes(self):
+  custom=self.root/'custom-workspace'
+  self.config.write_text(FIXTURE+'\n[agents.zclaw.workspace]\npath = '+json.dumps(str(custom))+'\n')
+  r=self.call();self.assertEqual(r.returncode,0,r.stderr)
+  self.assertTrue((custom/'TOOLS.md').exists())
+  self.assertFalse((self.root/'agents/zclaw/workspace/TOOLS.md').exists())
  def test_omitted_defaults_resolve_via_cli(self):
   self.env['OMIT_DEFAULTS']='1';r=self.call()
   self.assertEqual(r.returncode,0,r.stderr)

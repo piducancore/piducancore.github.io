@@ -84,3 +84,13 @@ Replace `USERNAME` with your Linux username. Restoring the ZeroClaw config backu
 ### Cardputer factory sudoers permissions
 
 Some images ship the root-owned `/etc/sudoers.d/010_wiz-nopasswd` with mode `0644`, causing `visudo -c` to fail. With `--with-sudo`, the installer corrects that specific regular, non-symlink file to `0440` before validation, preserving its contents. This permission repair remains even if a later step fails. Other sudoers validation errors are displayed and stop setup.
+
+## Persistent Cardputer instructions
+
+Every successful run installs a managed Cardputer section at the beginning of the selected agent's `TOOLS.md`. ZeroClaw 0.8.2 loads this file into its system prompt automatically. Default location: `~/.zeroclaw/agents/zclaw/workspace/TOOLS.md`; an absolute `agents.<alias>.workspace.path` override is honored.
+
+The notes explain noninteractive `sudo -n`, Linux versus ESP32 hardware, framebuffer/LVGL app development, actual APPLaunch paths, boot splash layers, independent research, efficient tool use and evidence-based completion checks. Paths describe the tested image; the agent is instructed to inspect the current device rather than assume every image is identical. The notes do not grant permissions themselves and do not promise every task will succeed.
+
+Existing notes are preserved outside the marked section; repeat runs replace only the managed section. Original instructions and their path are backed up with the config. A failed installation restores them. Personality files such as SOUL.md and IDENTITY.md are not modified. Start a new conversation after installation to load the instructions cleanly without stale chat assumptions.
+
+For a manual rollback, stop the service and restore the saved `TOOLS.md` to the path in the backup's `instructions.json`. If no file existed before, remove only the section between `<!-- piducan-cardputer-context:start -->` and `<!-- piducan-cardputer-context:end -->`, preserving any later personal notes. Restart the service afterward.
