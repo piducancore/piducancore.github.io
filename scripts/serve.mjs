@@ -11,7 +11,7 @@ const types = { '.html':'text/html; charset=utf-8','.css':'text/css; charset=utf
 createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    if (!production && (pathname === '/' || pathname === '/downloads/' || pathname === '/404.html')) await promisify(execFile)(process.execPath, ['scripts/build.mjs']);
+    if (!production && (pathname === '/' || pathname === '/downloads/' || pathname === '/404.html' || pathname.startsWith('/posts/'))) await promisify(execFile)(process.execPath, ['scripts/build.mjs']);
     let path = resolve(root, `.${pathname}`);
     if (path !== root && !path.startsWith(root + sep)) { res.writeHead(403); res.end(); return; }
     if ((await stat(path)).isDirectory()) path = resolve(path,'index.html');

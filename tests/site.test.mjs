@@ -27,7 +27,11 @@ test('root build preserves custom domain and never occupies project directories'
   const files = await readdir('dist');
   for (const route of ['picadura','buffer-uppercut','orgdot-webfonts']) assert.ok(!files.includes(route));
   assert.equal(await readFile('dist/CNAME','utf8'),'piducan.dev\n');
-  for (const page of ['index.html','downloads/index.html','404.html']) {
+  assert.deepEqual(await readdir('dist/posts/cardputer-zero-hello-world'), ['article-assets','index.html']);
+  assert.equal(await readFile('dist/posts/cardputer-zero-hello-world/article-assets/install-hello-world-applaunch.sh','utf8'), await readFile('posts/cardputer-zero-hello-world/article-assets/install-hello-world-applaunch.sh','utf8'));
+  assert.ok((await readFile('dist/posts/feed.xml','utf8')).includes('https://piducan.dev/posts/cardputer-zero-hello-world/'));
+  assert.ok((await readFile('dist/sitemap.xml','utf8')).includes('https://piducan.dev/posts/cardputer-zero-hello-world/'));
+  for (const page of ['index.html','downloads/index.html','404.html','posts/index.html','posts/cardputer-zero-hello-world/index.html']) {
     const html = await readFile(`dist/${page}`,'utf8');
     for (const [,asset] of html.matchAll(/(?:href|src)="(\/assets\/[^\"]+)"/g)) await readFile(`dist${new URL(asset, 'https://piducan.dev').pathname}`);
     assert.equal((html.match(/<h1[ >]/g)||[]).length,1);

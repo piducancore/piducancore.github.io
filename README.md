@@ -4,7 +4,7 @@ Personal project collection for **piducancore**. Live at https://piducan.dev/.
 
 ## Develop
 
-Node 22 or later. The site has no runtime or build dependencies.
+Node 22 or later. The static build uses Markdown-it and YAML for posts; Tone.js supplies the optional beat interaction.
 
 ```sh
 npm ci
@@ -86,3 +86,41 @@ Four clues: ● beside piducancore (drums), × beside Index (hats), ~ beside Abo
 The synthesized two-bar sketch is temporary demonstration audio, not a published beat by the owner. The engine stays alive during enhanced navigation between `/` and `/downloads/`; child project sites use ordinary navigation and stop playback. Reloading starts a fresh discovery session. Native links and the complete project index remain usable without JavaScript. Browser audio interruptions pause the beat; playback resumes with a user click.
 
 Validation: `npm test` includes discovery/unlock, multi-solo/mute precedence, reset, original site boundaries, and theme behavior. Browser verification covers Chrome desktop/mobile layouts, emitted audio levels, navigation continuity, mixer controls, and reset.
+
+## Publish a blog post
+
+Create `posts/article-name/page.md`. The folder name becomes
+`https://piducan.dev/posts/article-name/`. Use lowercase words separated by hyphens.
+
+```markdown
+---
+date: 2026-12-04
+description: A short summary for the index and RSS feed.
+draft: false
+---
+
+# Your article title
+
+Write ordinary Markdown here.
+```
+
+Use exactly one first-level heading at the start; it supplies the page title.
+Use `##` for sections, which automatically populate the article contents list.
+Tables, fenced code, lists, links, and images are supported. Raw HTML is escaped.
+Set `draft: true` to exclude the article and its assets from all published output;
+drafts do not need a date or description until ready to publish.
+
+Put images and downloadable files in that post's `article-assets/` folder and
+link relatively, for example `[Download](article-assets/example.sh)` or
+`![Descriptive alt text](article-assets/photo.webp)`. Only that assets folder is
+copied; the Markdown source and other working files are not published.
+
+Run `npm run dev` and visit `/posts/`. Refresh after editing. The build discovers
+posts, sorts by date (newest first), updates the homepage, RSS at
+`/posts/feed.xml`, and the sitemap. Commit and push through the existing GitHub
+Pages workflow to publish. Dates are publication dates, not scheduled releases.
+
+Code fences with a language label (such as `sh`, `ini`, `js`, `python`, or `c`)
+receive Shiki syntax highlighting during the build. Colors follow Light, Dark,
+and System themes without a browser-side highlighting library. Use `text` for
+plain output; missing or unrecognized language labels also remain plain text.
