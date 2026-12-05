@@ -22,9 +22,17 @@ def install_rule(username, directory=pathlib.Path('/etc/sudoers.d')):
     if pwd.getpwnam(username).pw_uid == 0:
         raise RuntimeError('Refusing a rule for root')
     visudo = '/usr/sbin/visudo'
-    subprocess.run([visudo, '-c'], check=True, capture_output=True)
     if not directory.is_dir() or directory.is_symlink():
         raise RuntimeError('Expected a real /etc/sudoers.d directory')
+    # Some Cardputer images ship this root-owned rule as 0644.
+    # Correct only that known file; never rewrite its contents.
+    factory = directory/'010_wiz-nopasswd'
+    if factory.exists() and not factory.is_symlink() and factory.is_file():
+        info = factory.stat()
+        if info.st_uid == 0 and info.st_mode & 0o777 == 0o644:
+            factory.chmod(0o440)
+            print('Repaired factory sudoers permissions: 010_wiz-nopasswd (0644 -> 0440)', flush=True)
+    subprocess.run([visudo, '-c'], check=True, capture_output=True)
     target = directory/('zz-zeroclaw-yolo-' + username)
     payload = '# Managed by piducan.dev/cardputer/zeroclaw-yolo.sh\n' + username + ' ALL=(ALL:ALL) NOPASSWD: ALL\n'
     if target.is_symlink():
@@ -60,7 +68,14 @@ def install_rule(username, directory=pathlib.Path('/etc/sudoers.d')):
     print('Verified passwordless sudo: ' + str(target))
 
 if __name__ == '__main__':
-    install_rule(sys.argv[1])
+    try:
+        install_rule(sys.argv[1])
+    except subprocess.CalledProcessError as error:
+        print('Privileged check failed: ' + ' '.join(error.cmd), file=sys.stderr)
+        for output in (error.stdout, error.stderr):
+            if output:
+                print(output.decode(errors='replace') if isinstance(output, bytes) else output, file=sys.stderr)
+        sys.exit(1)
 """
 
 p = argparse.ArgumentParser(description='Enable ZeroClaw 0.8.2 YOLO permissions. No sudo needed.')
@@ -205,7 +220,9 @@ try:
         result = run(['/usr/bin/sudo', '-n', '/usr/bin/python3', '-c', SUDO_HELPER, username], check=False)
         (backup_dir/'sudo.log').write_text(result.stdout+result.stderr)
         if result.returncode:
+            print(result.stderr.strip(), file=sys.stderr)
             raise RuntimeError('Sudo setup failed; any newly installed rule was removed. See private sudo.log.')
+        print(result.stdout.strip(), flush=True)
 except BaseException as error:
     shutil.copy2(backup, config)
     if stopped:

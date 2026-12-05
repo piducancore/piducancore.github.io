@@ -80,3 +80,7 @@ sudo rm -- /etc/sudoers.d/zz-zeroclaw-yolo-USERNAME
 ```
 
 Replace `USERNAME` with your Linux username. Restoring the ZeroClaw config backup alone does not remove this separate sudoers rule. The original command without `--with-sudo` never changes sudo permissions.
+
+### Cardputer factory sudoers permissions
+
+Some images ship the root-owned `/etc/sudoers.d/010_wiz-nopasswd` with mode `0644`, causing `visudo -c` to fail. With `--with-sudo`, the installer corrects that specific regular, non-symlink file to `0440` before validation, preserving its contents. This permission repair remains even if a later step fails. Other sudoers validation errors are displayed and stop setup.

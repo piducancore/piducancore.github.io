@@ -1,5 +1,6 @@
 """Test the root helper in a temporary directory without granting privileges."""
 import ast
+import os
 import pathlib
 import subprocess
 import tempfile
@@ -30,6 +31,22 @@ class SudoRuleTests(unittest.TestCase):
   self.assertEqual(commands[0],['/usr/sbin/visudo','-c'])
   self.assertEqual(commands[1][:2],['/usr/sbin/visudo','-cf'])
   self.assertEqual(commands[-1],['/usr/sbin/runuser','-u','testuser','--','/usr/bin/sudo','-k','-n','/usr/bin/id','-u'])
+ def test_factory_permissions_repaired_without_content_changes(self):
+  factory=self.root/'010_wiz-nopasswd';factory.write_text('factory rule');factory.chmod(0o644)
+  original=pathlib.Path.stat
+  def root_owned(path,*args,**kwargs):
+   info=original(path,*args,**kwargs)
+   if path==factory:
+    values=list(info);values[4]=0;return os.stat_result(values)
+   return info
+  with patch.object(pathlib.Path,'stat',root_owned):ns['install_rule']('testuser',self.root)
+  self.assertEqual(factory.stat().st_mode&0o777,0o440)
+  self.assertEqual(factory.read_text(),'factory rule')
+ def test_factory_symlink_untouched(self):
+  original=self.root/'other';original.write_text('keep');original.chmod(0o644)
+  (self.root/'010_wiz-nopasswd').symlink_to(original)
+  ns['install_rule']('testuser',self.root)
+  self.assertEqual(original.stat().st_mode&0o777,0o644)
  def test_failed_verification_removes_rule(self):
   self.run.side_effect=[types.SimpleNamespace(stdout=''),types.SimpleNamespace(stdout=''),types.SimpleNamespace(stdout=''),subprocess.CalledProcessError(1,'sudo')]
   with self.assertRaises(subprocess.CalledProcessError):ns['install_rule']('testuser',self.root)
