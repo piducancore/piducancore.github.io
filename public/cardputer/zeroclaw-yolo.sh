@@ -19,6 +19,19 @@ p.add_argument('--no-restart', action='store_true', help='Leave service lifecycl
 p.add_argument('--max-tool-iterations', type=int, default=100)
 p.add_argument('--max-actions-per-hour', type=int, default=4294967295)
 a = p.parse_args()
+print(r"""
+    .---------------------------.
+    |  >_ ZEROCLAW              |
+    |     WORKSPACE: UNLOCK      |
+    |___________________________|
+    | [] [] [] [] [] [] [] [] [] |
+    | [] [] [] [] [] [] [] [] [] |
+    | [] [] [_________] [] [] [] |
+    '---------------------------'
+       CARDPUTER ZERO / YOLO
+             piducan.dev
+""", flush=True)
+print('[1/4] Checking your ZeroClaw setup...', flush=True)
 if os.geteuid() == 0:
     sys.exit('Run as your normal Cardputer user, without sudo. This edits that user’s ZeroClaw config.')
 for v in (a.max_tool_iterations, a.max_actions_per_hour):
@@ -81,7 +94,7 @@ shutil.copy2(config, backup)
 backup.chmod(0o600)
 patch = backup_dir/'patch.json'
 patch.write_text(json.dumps(ops))
-print(f'Backup: {backup}', flush=True)
+print(f'[2/4] Config backed up: {backup}', flush=True)
 cli = [binary, '--config-dir', str(config_dir)]
 active = False
 stopped = False
@@ -91,10 +104,12 @@ try:
         if active:
             run(['systemctl','--user','stop','zeroclaw.service'])
             stopped = True
+    print('[3/4] Unlocking workspace, tools and action budget...', flush=True)
     result = run(cli+['config','patch',str(patch)], check=False)
     (backup_dir/'patch.log').write_text(result.stdout+result.stderr)
     if result.returncode:
         raise RuntimeError('ZeroClaw rejected the config patch; see the private patch.log beside the backup.')
+    print('[4/4] Verifying saved settings...', flush=True)
     saved = tomllib.loads(config.read_text())
     for section, fields in changes.items():
         current = saved
@@ -122,6 +137,10 @@ except BaseException as error:
         run(['systemctl','--user','restart','zeroclaw.service'], check=False)
     print(f'Failed: {error}. Original config restored from {backup}.', file=sys.stderr)
     sys.exit(1)
-print('Applied and verified. '+('ZeroClaw service restarted.' if active else 'Start/restart ZeroClaw when ready.'))
+print('\n  [OK] WORKSPACE UNLOCKED.\n')
+print('ZeroClaw can now work outside its workspace and use all available tools.')
+print('Service restarted. Open ZClaw and give it a task.' if active else 'Settings are ready. Start ZeroClaw, then give it a task.')
+print('Try: Inspect this Cardputer and create a Hello World app for its launcher.')
+print('System-owned files still need Linux sudo privileges.')
 print(f'To undo: stop ZeroClaw, copy {backup} to {config}, then start ZeroClaw again.')
 PY
