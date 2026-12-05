@@ -1,3 +1,4 @@
+import './beat-clues.js';
 import { tracks, createState, audible, activateFound, toggle } from './beat-state.mjs';
 const state = createState();
 const symbols = { drums: '●', hats: '×', bass: '~', keys: '◇' };
@@ -9,7 +10,7 @@ document.body.append(dock);
 const progress = dock.querySelector('.beat-progress');
 function update() {
   document.querySelectorAll('[data-track]').forEach(button => {
-    button.hidden = false;
+    button.hidden = !(button.dataset.revealed === 'true' || state.found.has(button.dataset.track));
     button.dataset.found = String(state.found.has(button.dataset.track));
     button.setAttribute('aria-pressed', String(state.found.has(button.dataset.track)));
   });
